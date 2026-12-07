@@ -1,0 +1,682 @@
+openapi: 3.0.3
+info:
+  title: API Katalog Buku Impor
+  version: 2.0.0
+  description: |
+    API katalog buku impor (Node.js tanpa framework) dengan REST, GraphQL,
+    kurs mata uang (Frankfurter), dan pencarian buku (Open Library).
+
+    **Keamanan berlapis**
+    1. Semua endpoint API wajib membawa **API key** (header).
+    2. Semua endpoint selain `/auth/register` dan `/auth/login` wajib membawa
+       **token Bearer** hasil login (tanpa token / rusak / kedaluwarsa -> 401).
+    3. Role `user` hanya boleh membaca (GET). POST, PUT, DELETE hanya role
+       `admin` (selain itu -> 403). Registrasi hanya menghasilkan role `user`.
+
+    **Versioning**
+    - `/v2`: versi aktif. Harga berbentuk objek `harga: {nilai, mata_uang}`
+      (breaking change dari v1).
+    - `/v1`: **deprecated**, hanya GET, bentuk lama `price` dan `currency`.
+      Setiap respons membawa header `Deprecation`, `Sunset`, dan `Link`.
+  contact:
+    name: Tim Project Based 2 (Sabina, Kadek, Zulfikar, Pasha)
+
+servers:
+  - url: http://localhost:3000
+    description: Server lokal
+
+tags:
+  - name: Auth
+  - name: Books v2
+  - name: Authors v2
+  - name: Kurs dan Open Library v2
+  - name: GraphQL
+  - name: Books v1 (deprecated)
+
+security:
+  - ApiKeyAuth: []
+    BearerAuth: []
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Registrasi pengguna baru (role selalu user)
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Registrasi berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: Registrasi berhasil }
+                  data:
+                    $ref: '#/components/schemas/Pengguna'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/ApiKeyInvalid' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '409':
+          description: Username sudah digunakan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login dan dapatkan token Bearer
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401':
+          description: Username atau password salah, atau API key tidak valid
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v2/books:
+    get:
+      tags: [Books v2]
+      summary: Daftar buku (bentuk v2)
+      parameters:
+        - name: category
+          in: query
+          description: Filter kategori (tidak peka huruf besar/kecil)
+          schema: { type: string }
+      responses:
+        '200':
+          description: Daftar buku
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BukuV2' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [Books v2]
+      summary: Tambah buku (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BukuInputV2' }
+      responses:
+        '201':
+          description: Buku dibuat
+          headers:
+            Location:
+              description: Alamat buku baru
+              schema: { type: string, example: /v2/books/6 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BukuV2' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v2/books/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Books v2]
+      summary: Detail buku
+      responses:
+        '200':
+          description: Detail buku
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BukuV2' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [Books v2]
+      summary: Ubah buku (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BukuInputV2' }
+      responses:
+        '200':
+          description: Buku diubah
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BukuV2' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [Books v2]
+      summary: Hapus buku (admin)
+      responses:
+        '204': { description: Buku dihapus }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v2/books/{id}/konversi:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Books v2]
+      summary: Harga buku dikonversi ke mata uang lain (Frankfurter)
+      parameters:
+        - $ref: '#/components/parameters/KeParam'
+      responses:
+        '200':
+          description: Harga asal, kurs, dan harga konversi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/KonversiBuku' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Buku belum memiliki data currency yang valid
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v2/books/nilai-total:
+    get:
+      tags: [Books v2]
+      summary: Total nilai seluruh katalog dalam satu mata uang
+      parameters:
+        - $ref: '#/components/parameters/KeParam'
+      responses:
+        '200':
+          description: Total nilai katalog beserta rincian per mata uang
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NilaiTotal' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v2/authors:
+    get:
+      tags: [Authors v2]
+      summary: Daftar penulis
+      responses:
+        '200':
+          description: Daftar penulis
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Penulis' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    post:
+      tags: [Authors v2]
+      summary: Tambah penulis (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PenulisInput' }
+      responses:
+        '201':
+          description: Penulis dibuat
+          headers:
+            Location:
+              schema: { type: string, example: /v2/authors/4 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Penulis' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v2/authors/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Authors v2]
+      summary: Detail penulis
+      responses:
+        '200':
+          description: Detail penulis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Penulis' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    put:
+      tags: [Authors v2]
+      summary: Ubah penulis (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PenulisInput' }
+      responses:
+        '200':
+          description: Penulis diubah
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Penulis' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '500': { $ref: '#/components/responses/ServerError' }
+    delete:
+      tags: [Authors v2]
+      summary: Hapus penulis (admin)
+      responses:
+        '204': { description: Penulis dihapus }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Penulis tidak dapat dihapus karena masih memiliki buku
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v2/kurs:
+    get:
+      tags: [Kurs dan Open Library v2]
+      summary: Lihat kurs langsung dari Frankfurter
+      parameters:
+        - name: dari
+          in: query
+          description: Kode mata uang asal (3 huruf). Bawaan USD.
+          schema: { type: string, pattern: '^[A-Za-z]{3}$', default: USD }
+        - name: ke
+          in: query
+          description: Kode mata uang tujuan (3 huruf). Bawaan IDR.
+          schema: { type: string, pattern: '^[A-Za-z]{3}$', default: IDR }
+      responses:
+        '200':
+          description: Data kurs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Kurs' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v2/openlibrary:
+    get:
+      tags: [Kurs dan Open Library v2]
+      summary: Cari buku di Open Library
+      description: |
+        Memakai timeout 5 detik. Jika Open Library tidak dapat dihubungi,
+        server memakai data cadangan dan `sumber` bernilai `cache`.
+      parameters:
+        - name: title
+          in: query
+          required: true
+          schema: { type: string, minLength: 1 }
+          example: Clean Code
+      responses:
+        '200':
+          description: Hasil pencarian
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HasilOpenLibrary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '502': { $ref: '#/components/responses/BadGateway' }
+
+        '500': { $ref: '#/components/responses/ServerError' }
+  /graphql:
+    post:
+      tags: [GraphQL]
+      summary: Eksekusi query atau mutation GraphQL
+      description: Query untuk semua pengguna login. Mutation hanya role admin (403 jika bukan).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string, example: '{ books { id title } }' }
+                variables: { type: object, additionalProperties: true }
+                operationName: { type: string }
+      responses:
+        '200':
+          description: Hasil GraphQL (`data` dan/atau `errors`)
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+
+        '413': { $ref: '#/components/responses/TooLarge' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v1/books:
+    get:
+      tags: [Books v1 (deprecated)]
+      deprecated: true
+      summary: Daftar buku (bentuk lama). Gunakan /v2/books.
+      description: |
+        Hanya GET. Method lain di /v1 dijawab 405. Endpoint /v1 lain
+        (`/v1/books/{id}`, `/v1/authors`, `/v1/kurs`, dll.) juga hanya GET dan
+        ikut usang.
+      parameters:
+        - name: category
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Daftar buku bentuk lama
+          headers:
+            Deprecation: { $ref: '#/components/headers/Deprecation' }
+            Sunset: { $ref: '#/components/headers/Sunset' }
+            Link: { $ref: '#/components/headers/LinkSuccessor' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/BukuV1' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+
+        '500': { $ref: '#/components/responses/ServerError' }
+  /v1/books/{id}:
+    parameters:
+      - $ref: '#/components/parameters/IdPath'
+    get:
+      tags: [Books v1 (deprecated)]
+      deprecated: true
+      summary: Detail buku (bentuk lama). Gunakan /v2/books/{id}.
+      responses:
+        '200':
+          description: Detail buku bentuk lama
+          headers:
+            Deprecation: { $ref: '#/components/headers/Deprecation' }
+            Sunset: { $ref: '#/components/headers/Sunset' }
+            Link: { $ref: '#/components/headers/LinkSuccessor' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BukuV1' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+        '500': { $ref: '#/components/responses/ServerError' }
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: API key aplikasi (nilai dari .env). Sesuaikan nama header dengan middleware/apiKey.js.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Token dari POST /auth/login
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      description: Bilangan bulat positif
+      schema: { type: integer, minimum: 1 }
+    KeParam:
+      name: ke
+      in: query
+      description: Kode mata uang tujuan (3 huruf). Bawaan IDR.
+      schema: { type: string, pattern: '^[A-Za-z]{3}$', default: IDR }
+
+  headers:
+    Deprecation:
+      description: Penanda endpoint usang
+      schema: { type: string, example: 'true' }
+    Sunset:
+      description: Tanggal /v1 resmi dimatikan
+      schema: { type: string, example: 'Wed, 30 Jun 2027 23:59:59 GMT' }
+    LinkSuccessor:
+      description: Alamat versi pengganti (rel="successor-version")
+      schema: { type: string, example: '</v2/books>; rel="successor-version"' }
+
+  responses:
+    BadRequest:
+      description: Permintaan tidak valid (body, parameter, atau id salah)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: API key atau token tidak ada, rusak, atau kedaluwarsa
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ApiKeyInvalid:
+      description: API key tidak valid
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Role tidak diizinkan (hanya admin)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Data tidak ditemukan
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    MethodNotAllowed:
+      description: Method tidak diizinkan
+      headers:
+        Allow:
+          description: Method yang boleh dipakai
+          schema: { type: string, example: GET }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooLarge:
+      description: Body request lebih dari sekitar 1 MB
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServerError:
+      description: Kesalahan internal server
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    BadGateway:
+      description: Layanan luar (Frankfurter atau Open Library) gagal
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: Buku dengan id 99 tidak ditemukan }
+      required: [error]
+
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, example: budi }
+        password: { type: string, minLength: 8, example: PasswordBudi123 }
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, example: admin }
+        password: { type: string, example: PasswordAdmin123 }
+
+    Pengguna:
+      type: object
+      properties:
+        id: { type: integer, example: 2 }
+        username: { type: string, example: budi }
+        role: { type: string, enum: [user, admin], example: user }
+
+    LoginResponse:
+      type: object
+      properties:
+        message: { type: string, example: Login berhasil }
+        token: { type: string }
+        tokenType: { type: string, example: Bearer }
+        expiresIn: { description: Masa berlaku token (dari .env), example: 3600 }
+        user: { $ref: '#/components/schemas/Pengguna' }
+
+    BukuV1:
+      type: object
+      description: Bentuk lama (deprecated)
+      properties:
+        id: { type: integer, example: 1 }
+        title: { type: string, example: Clean Code }
+        category: { type: string, example: Programming }
+        price: { type: number, minimum: 0, example: 35.5 }
+        currency: { type: string, example: USD }
+        authorId: { type: integer, example: 1 }
+
+    Harga:
+      type: object
+      required: [nilai, mata_uang]
+      properties:
+        nilai: { type: number, minimum: 0, example: 35.5 }
+        mata_uang:
+          type: string
+          pattern: '^[A-Za-z]{3}$'
+          description: Kode 3 huruf, disimpan huruf besar
+          example: USD
+
+    BukuV2:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        title: { type: string, example: Clean Code }
+        category: { type: string, example: Programming }
+        harga: { $ref: '#/components/schemas/Harga' }
+        authorId: { type: integer, example: 1 }
+
+    BukuInputV2:
+      type: object
+      description: |
+        Field `price` dan `currency` pada body /v2 ditolak 400.
+        `authorId` harus ada di data penulis (dicek pada PUT).
+      required: [title, category, harga, authorId]
+      properties:
+        title: { type: string, minLength: 1 }
+        category: { type: string, minLength: 1 }
+        harga: { $ref: '#/components/schemas/Harga' }
+        authorId: { type: integer, minimum: 1 }
+
+    Penulis:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        name: { type: string, example: Robert C. Martin }
+        country: { type: string, example: Amerika Serikat }
+
+    PenulisInput:
+      type: object
+      required: [name, country]
+      properties:
+        name: { type: string, minLength: 1 }
+        country: { type: string, minLength: 1 }
+
+    Kurs:
+      type: object
+      description: Hasil ambilKurs (services/frankfurter.js). Field pasti di bawah dipakai server.
+      properties:
+        nilai: { type: number, example: 16250.5 }
+        tanggal: { type: string, example: '2026-12-07' }
+        sumber: { type: string }
+      additionalProperties: true
+
+    KonversiBuku:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        category: { type: string }
+        harga_asal: { $ref: '#/components/schemas/Harga' }
+        kurs: { $ref: '#/components/schemas/Kurs' }
+        harga_konversi: { $ref: '#/components/schemas/Harga' }
+
+    NilaiTotal:
+      type: object
+      properties:
+        jumlah_buku: { type: integer }
+        mata_uang_tujuan: { type: string, example: IDR }
+        total: { type: number }
+        rincian:
+          type: array
+          items:
+            type: object
+            properties:
+              mata_uang_asal: { type: string }
+              jumlah_asal: { type: number }
+              kurs: { type: number }
+              tanggal_kurs: { type: string }
+              sumber_kurs: { type: string }
+              jumlah_konversi: { type: number }
+
+    HasilOpenLibrary:
+      type: object
+      properties:
+        message: { type: string, example: Pencarian Open Library berhasil }
+        sumber:
+          type: string
+          enum: [openlibrary, cache]
+          description: cache = Open Library tidak dapat dihubungi
+        total: { type: integer }
+        data:
+          type: array
+          items: { type: object, additionalProperties: true }
