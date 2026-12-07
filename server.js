@@ -13,6 +13,9 @@ const { ambilKurs, KursError } = require('./services/frankfurter'); // dari file
 const { cariBuku } = require('./services/openlibrary');
 const { schema, root, graphql } = require('./graphql/schema');
 const { periksaApiKey } = require('./middleware/apiKey');
+const { periksaToken } = require('./middleware/autentikasi');
+const { periksaRole } = require('./middleware/otorisasi');
+const { parse } = require('graphql'); // untuk mengenali apakah query GraphQL berisi mutation
 const { buatHash, verifikasiPassword } = require('./auth/password');
 const { buatToken, verifikasiToken } = require('./auth/token');
 const { TOKEN_SECRET, TOKEN_EXPIRES_IN } = require('./config');
@@ -589,12 +592,29 @@ async function cariBukuOpenLibrary(res, searchParams) {
 }
 
 // Menangani permintaan GraphQL
-async function tanganiGraphQL(req, res) {
+async function tanganiGraphQL(req, res, pengguna) {
   try {
     const body = parseObjekJson(await bacaBody(req));
 
     if (!body.query) {
       return kirimError(res, 400, 'Query GraphQL wajib diisi');
+    }
+
+    // Otorisasi GraphQL: query boleh untuk semua pengguna login,
+    // tetapi mutation (mengubah data) hanya untuk admin -> selain itu 403.
+    let dokumen;
+    try {
+      dokumen = parse(body.query);
+    } catch (e) {
+      return kirimError(res, 400, 'Sintaks query GraphQL tidak valid: ' + e.message);
+    }
+
+    const adaMutation = dokumen.definitions.some(
+      d => d.kind === 'OperationDefinition' && d.operation === 'mutation'
+    );
+
+    if (adaMutation && !periksaRole(pengguna, res, ['admin'])) {
+      return;
     }
 
     const hasil = await graphql({
@@ -648,13 +668,26 @@ if (segmen[0] === 'auth' && segmen.length === 2) {
   }
 }
 
+  // ===== GERBANG KEAMANAN =====
+  // Semua route di bawah ini wajib membawa token login (selain /auth/register dan /auth/login di atas).
+  // Tanpa token / token rusak / kedaluwarsa -> 401.
+  const pengguna = periksaToken(req, res);
+  if (!pengguna) return;
+
+  // Aturan role pada REST: role "user" hanya boleh membaca (GET).
+  // Menambah/mengubah/menghapus (POST, PUT, DELETE) hanya role "admin" -> selain itu 403.
+  // (GraphQL diperiksa terpisah di tanganiGraphQL, karena semua request-nya POST.)
+  if (segmen[0] !== 'graphql' && method !== 'GET') {
+    if (!periksaRole(pengguna, res, ['admin'])) return;
+  }
+
   // ROUTE GRAPHQL
 if (segmen[0] === 'graphql' && segmen.length === 1) {
   if (method !== 'POST') {
     return metodeTidakDiizinkan(res, 'POST');
   }
 
-  return tanganiGraphQL(req, res);
+  return tanganiGraphQL(req, res, pengguna);
 }
 
     // ROUTES AUTHORS
