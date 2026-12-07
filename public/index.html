@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Katalog Buku Impor · Untad</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="state-login">
+
+  <!-- ============ 1. SAMPUL BUKU (HALAMAN LOGIN) ============ -->
+  <section id="view-login" class="stage" aria-label="Halaman masuk">
+    <div class="book-wrap">
+      <div class="book" id="book">
+
+        <!-- Halaman dalam: terlihat ketika sampul terbuka -->
+        <div class="book-pages" aria-hidden="true">
+          <div class="page-inner">
+            <p class="eyebrow">Selamat datang</p>
+            <h2>Membuka katalog&hellip;</h2>
+            <div class="ornamen kecil"></div>
+          </div>
+        </div>
+
+        <!-- Sampul: berputar pada engsel di sisi kiri -->
+        <div class="cover" id="cover">
+          <div class="cover-front">
+            <div class="cover-border">
+              <p class="eyebrow">Universitas Tadulako &middot; Palu</p>
+              <h1>Katalog<br><em>Buku Impor</em></h1>
+              <div class="ornamen"></div>
+
+              <form id="form-auth" novalidate>
+                <h2 id="judul-form">Masuk</h2>
+                <label>Username
+                  <input id="in-username" autocomplete="username" required>
+                </label>
+                <label>Password
+                  <input id="in-password" type="password" autocomplete="current-password" required>
+                </label>
+                <p id="pesan-auth" class="pesan" role="alert"></p>
+                <button type="submit" id="tombol-auth" class="tombol-emas">Buka Buku</button>
+                <button type="button" id="ganti-mode" class="tautan">Belum punya akun? Daftar</button>
+              </form>
+            </div>
+          </div>
+          <div class="cover-inside" aria-hidden="true"></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. DASHBOARD (SETELAH LOGIN) ============ -->
+  <div id="view-app" class="app">
+
+    <div class="strip">
+      <span>Kurs terkini dari Frankfurter API</span>
+      <span>Info buku dari Open Library</span>
+      <span>Akses aman dengan token dan role</span>
+    </div>
+
+    <header class="nav">
+      <a class="brand" href="#beranda">
+        <span class="logo">K</span>
+        <span><strong>Katalog Buku Impor</strong><small>Untad &middot; Palu, Sulawesi Tengah</small></span>
+      </a>
+      <nav aria-label="Menu utama">
+        <a href="#beranda">Beranda</a>
+        <a href="#kategori">Kategori</a>
+        <a href="#koleksi">Koleksi</a>
+        <a href="#openlibrary">Open Library</a>
+        <a href="#kurs">Kurs</a>
+        <a href="#kelola" id="nav-admin" hidden>Kelola</a>
+      </nav>
+      <div class="akun">
+        <span id="info-akun" class="chip"></span>
+        <button id="btn-keluar" class="tombol-garis">Keluar</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Beranda -->
+      <section id="beranda" class="hero">
+        <div class="hero-teks">
+          <p class="eyebrow">Koleksi terpilih</p>
+          <h1>Buku yang<br><em>menginspirasi</em>.</h1>
+          <p class="lead">Jelajahi koleksi buku impor lengkap dengan harga asli dan konversi rupiah dari kurs terkini.</p>
+          <a class="tombol" href="#koleksi">Lihat koleksi &rarr;</a>
+          <ul class="fitur">
+            <li><span>&#128200;</span><strong>Kurs terkini</strong><small>Frankfurter API</small></li>
+            <li><span>&#128214;</span><strong>Info buku</strong><small>Open Library</small></li>
+            <li><span>&#128274;</span><strong>Akses aman</strong><small>Token &amp; role</small></li>
+            <li><span>&#9881;</span><strong>API versi 2</strong><small>REST &amp; GraphQL</small></li>
+          </ul>
+        </div>
+        <div class="hero-visual">
+          <!-- Taruh foto di public/img/hero.jpg; bila belum ada, tampil rak buku bergaya CSS -->
+          <div class="rak" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <img id="hero-img" src="/img/hero.jpg" alt="">
+          <article id="kartu-pilihan" class="kartu-pilihan" hidden></article>
+        </div>
+      </section>
+
+      <!-- Kategori -->
+      <section id="kategori" class="panel">
+        <div class="kepala"><h2>Kategori</h2></div>
+        <div id="daftar-kategori" class="daftar-kategori"></div>
+      </section>
+
+      <!-- Koleksi -->
+      <section id="koleksi">
+        <div class="kepala">
+          <h2>Koleksi Buku</h2>
+          <input id="cari-buku" type="search" placeholder="Cari judul atau penulis&hellip;" aria-label="Cari buku">
+        </div>
+        <div id="filter" class="filter"></div>
+        <div id="grid-buku" class="grid"></div>
+      </section>
+
+      <!-- Open Library -->
+      <section id="openlibrary" class="panel">
+        <div class="kepala"><h2>Cari di Open Library</h2></div>
+        <p class="ket">Public API kedua: cari informasi buku apa pun (penulis, tahun terbit, ISBN).</p>
+        <form id="form-ol" class="baris-form">
+          <input id="in-ol" placeholder="Judul buku, misalnya Clean Code" aria-label="Judul buku">
+          <button class="tombol" type="submit">Cari</button>
+        </form>
+        <div id="hasil-ol-utama" class="hasil-kotak"></div>
+      </section>
+
+      <!-- Kurs -->
+      <section id="kurs" class="panel">
+        <div class="kepala"><h2>Cek Kurs</h2></div>
+        <p class="ket">Public API pertama: Frankfurter. Bila layanan tidak dapat dihubungi, server memakai kurs tersimpan.</p>
+        <form id="form-kurs" class="baris-form">
+          <input id="kurs-dari" value="USD" maxlength="3" aria-label="Dari mata uang">
+          <span class="panah">&rarr;</span>
+          <input id="kurs-ke" value="IDR" maxlength="3" aria-label="Ke mata uang">
+          <button class="tombol" type="submit">Cek</button>
+        </form>
+        <div id="hasil-kurs" class="hasil-kotak"></div>
+      </section>
+
+      <!-- Kelola (khusus admin) -->
+      <section id="kelola" class="panel" hidden>
+        <div class="kepala">
+          <h2>Kelola Buku</h2>
+          <button id="btn-tambah" class="tombol">+ Tambah buku</button>
+        </div>
+        <p class="ket">Bagian ini hanya untuk role admin. Role user akan mendapat respons 403 dari server.</p>
+        <div class="tabel-wadah">
+          <table>
+            <thead><tr><th>ID</th><th>Judul</th><th>Kategori</th><th>Harga</th><th>Penulis</th><th></th></tr></thead>
+            <tbody id="tbody-admin"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p><strong>Katalog Buku Impor</strong> &middot; Tugas Rekayasa API, Teknik Informatika Universitas Tadulako.</p>
+      <p>Sumber data: kurs dari <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>, informasi buku dari <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>.</p>
+    </footer>
+  </div>
+
+  <!-- ============ Jendela dialog dan notifikasi ============ -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-kotak" role="dialog" aria-modal="true">
+      <button id="modal-tutup" class="modal-x" aria-label="Tutup">&times;</button>
+      <div id="modal-isi"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/config.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
