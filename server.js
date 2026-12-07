@@ -25,6 +25,7 @@ const PORT = process.env.PORT || 3000;     // port dari environment, kalau tidak
 const DATA_FILE = path.join(__dirname, 'data', 'books.json'); // alamat lengkap books.json
 const AUTHORS_FILE = path.join(__dirname, 'data', 'authors.json');
 const USERS_FILE = path.join(__dirname, 'data', 'users.json');
+const SUNSET_V1 = 'Wed, 30 Jun 2027 23:59:59 GMT'; // tanggal /v1 resmi dimatikan (format tanggal HTTP)
 const BATAS_BODY = 1_000_000;              // batas body request: ±1 MB
 
 // =====================================================
@@ -209,6 +210,51 @@ function ambilKodeMataUang(nilai, bawaan) {
 // Membulatkan ke 2 desimal
 const bulatkan = angka => Math.round(angka * 100) / 100;
 
+// ===== VERSIONING: bentuk data buku =====
+// File books.json tetap satu bentuk. /v1 dan /v2 hanya berbeda cara menampilkan dan menerima data.
+//   /v1: { id, title, category, price, currency, authorId }            (bentuk lama)
+//   /v2: { id, title, category, harga: { nilai, mata_uang }, authorId } (BREAKING CHANGE)
+function bentukBuku(buku, versi) {
+  if (versi === 'v1') return buku;
+  return {
+    id: buku.id,
+    title: buku.title,
+    category: buku.category,
+    harga: { nilai: buku.price, mata_uang: buku.currency },
+    authorId: buku.authorId
+  };
+}
+
+// Mengubah body /v2 ke bentuk penyimpanan, supaya validasiBuku yang sama tetap dipakai
+function bodyV2KeBentukSimpan(data) {
+  if (data.price !== undefined || data.currency !== undefined) {
+    return { error: 'Pada /v2 gunakan objek harga: { nilai, mata_uang }, bukan price dan currency' };
+  }
+  if (data.harga === null || typeof data.harga !== 'object' || Array.isArray(data.harga)) {
+    return { error: 'Field harga wajib berupa objek { nilai, mata_uang }' };
+  }
+  const { harga, ...lain } = data;
+  return { nilai: { ...lain, price: harga.nilai, currency: harga.mata_uang } };
+}
+
+// Pesan error validasi memakai nama field /v2 agar tidak membingungkan klien
+function pesanV2(pesan) {
+  return pesan.replace(/\bprice\b/g, 'harga.nilai').replace(/\bcurrency\b/g, 'harga.mata_uang');
+}
+
+// Membaca body buku sesuai versi, lalu memvalidasinya. Hasil: { error } atau { nilai }
+async function bacaBodyBuku(req, versi) {
+  let data = parseObjekJson(await bacaBody(req));
+  if (versi === 'v2') {
+    const konversi = bodyV2KeBentukSimpan(data);
+    if (konversi.error) return konversi;
+    data = konversi.nilai;
+  }
+  const hasil = validasiBuku(data);
+  if (hasil.error && versi === 'v2') hasil.error = pesanV2(hasil.error);
+  return hasil;
+}
+
 //batas kode sabina
 
 // =====================================================
@@ -315,18 +361,17 @@ async function login(req, res) {
   });
 }
 
-async function daftarBuku(res, searchParams) {
+async function daftarBuku(res, searchParams, versi) {
   let books = await bacaData();
   const category = searchParams.get('category');
   if (category) {
     books = books.filter(b => typeof b.category === 'string' && b.category.toLowerCase() === category.toLowerCase());
   }
-  kirimJson(res, 200, books);
+  kirimJson(res, 200, books.map(b => bentukBuku(b, versi)));
 }
 
-async function tambahBuku(req, res) {
-  const data = parseObjekJson(await bacaBody(req));
-  const hasil = validasiBuku(data);
+async function tambahBuku(req, res, versi) {
+  const hasil = await bacaBodyBuku(req, versi);
   if (hasil.error) return kirimError(res, 400, hasil.error);
   if (!(await penulisTersedia(hasil.nilai.authorId))) {
   return kirimError(res, 400, 'authorId tidak ditemukan dalam data penulis');
@@ -337,18 +382,17 @@ async function tambahBuku(req, res) {
   const bukuBaru = { id: newId, ...hasil.nilai };
   books.push(bukuBaru);
   await tulisData(books);
-  kirimJson(res, 201, bukuBaru, { Location: `/books/${newId}` });
+  kirimJson(res, 201, bentukBuku(bukuBaru, versi), { Location: `/${versi}/books/${newId}` });
 }
 
-async function detailBuku(res, id) {
+async function detailBuku(res, id, versi) {
   const book = (await bacaData()).find(b => b.id === id);
   if (!book) return kirimError(res, 404, `Buku dengan id ${id} tidak ditemukan`);
-  kirimJson(res, 200, book);
+  kirimJson(res, 200, bentukBuku(book, versi));
 }
 
-async function ubahBuku(req, res, id) {
-  const data = parseObjekJson(await bacaBody(req));
-  const hasil = validasiBuku(data);
+async function ubahBuku(req, res, id, versi) {
+  const hasil = await bacaBodyBuku(req, versi);
   if (hasil.error) return kirimError(res, 400, hasil.error);
 
   if (!(await penulisTersedia(hasil.nilai.authorId))) {
@@ -361,7 +405,7 @@ async function ubahBuku(req, res, id) {
 
   books[index] = { id, ...hasil.nilai };
   await tulisData(books);
-  kirimJson(res, 200, books[index]);
+  kirimJson(res, 200, bentukBuku(books[index], versi));
 }
 
 async function hapusBuku(res, id) {
@@ -420,7 +464,7 @@ async function tambahPenulis(req, res) {
   await tulisPenulis(authors);
 
   kirimJson(res, 201, penulisBaru, {
-    Location: `/authors/${newId}`
+    Location: `/v2/authors/${newId}`
   });
 }
 
@@ -690,6 +734,24 @@ if (segmen[0] === 'graphql' && segmen.length === 1) {
   return tanganiGraphQL(req, res, pengguna);
 }
 
+  // ===== VERSIONING =====
+  // Semua resource wajib memakai awalan /v1 atau /v2. Setelah ini, segmen[0] adalah nama resource.
+  let versi = null;
+  if (segmen[0] === 'v1' || segmen[0] === 'v2') versi = segmen.shift();
+
+  if (!versi) {
+    return kirimError(res, 404, 'Endpoint tidak ditemukan. Gunakan awalan /v1 atau /v2, contoh: /v2/books');
+  }
+
+  if (versi === 'v1') {
+    // /v1 sudah usang: hanya melayani GET (bentuk data lama) dan memberi tahu klien lewat header
+    res.setHeader('Deprecation', 'true');
+    res.setHeader('Sunset', SUNSET_V1);
+    res.setHeader('Link', `<${url.pathname.replace(/^\/v1/, '/v2')}>; rel="successor-version"`);
+
+    if (method !== 'GET') return metodeTidakDiizinkan(res, 'GET');
+  }
+
     // ROUTES AUTHORS
   if (segmen[0] === 'authors') {
 
@@ -738,8 +800,8 @@ if (segmen[0] === 'graphql' && segmen.length === 1) {
   if (segmen[0] === 'books') {
     // /books
     if (segmen.length === 1) {
-      if (method === 'GET') return daftarBuku(res, query);
-      if (method === 'POST') return tambahBuku(req, res);
+      if (method === 'GET') return daftarBuku(res, query, versi);
+      if (method === 'POST') return tambahBuku(req, res, versi);
       return metodeTidakDiizinkan(res, 'GET, POST');
     }
 
@@ -754,8 +816,8 @@ if (segmen[0] === 'graphql' && segmen.length === 1) {
       if (!['GET', 'PUT', 'DELETE'].includes(method)) return metodeTidakDiizinkan(res, 'GET, PUT, DELETE');
       const id = parseId(segmen[1]);
       if (id === null) return kirimError(res, 400, 'id harus berupa bilangan bulat positif');
-      if (method === 'GET') return detailBuku(res, id);
-      if (method === 'PUT') return ubahBuku(req, res, id);
+      if (method === 'GET') return detailBuku(res, id, versi);
+      if (method === 'PUT') return ubahBuku(req, res, id, versi);
       return hapusBuku(res, id);
     }
 
