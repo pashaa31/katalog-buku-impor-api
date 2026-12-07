@@ -1,0 +1,58 @@
+[
+  {
+    "id": 1,
+    "title": "Clean Code",
+    "category": "Software Engineering",
+    "price": 35.4,
+    "currency": "IDR",
+    "authorId": 1
+  },
+  {
+    "id": 2,
+    "title": "Hands-On Machine Learning",
+    "category": "Artificial Intelligence & Data Science",
+    "price": 42,
+    "currency": "USD",
+    "authorId": 2
+  },
+  {
+    "id": 3,
+    "title": "The Design of Everyday Things",
+    "category": "UI/UX & Human-Computer Interaction",
+    "price": 18.9,
+    "currency": "EUR",
+    "authorId": 3
+  },
+  {
+    "id": 4,
+    "title": "Architects' Data",
+    "category": "Architectural Reference & Standards",
+    "price": 22.5,
+    "currency": "GBP",
+    "authorId": 4
+  },
+  {
+    "id": 5,
+    "title": "Architecture: Form, Space, and Order",
+    "category": "Architectural Design & Theory",
+    "price": 14.8,
+    "currency": "EUR",
+    "authorId": 5
+  },
+  {
+    "id": 6,
+    "title": "Towards a New Architecture",
+    "category": "Modern Architecture",
+    "price": 47.5,
+    "currency": "USD",
+    "authorId": 6
+  },
+  {
+    "id": 7,
+    "title": "Refactoring",
+    "category": "Software Engineering",
+    "price": 50,
+    "currency": "USD",
+    "authorId": 7
+  }
+]

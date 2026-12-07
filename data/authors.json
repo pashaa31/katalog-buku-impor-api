@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "name": "Robert C. Martin",
+    "country": "Amerika Serikat (USA)"
+  },
+  {
+    "id": 2,
+    "name": "Aurélien Géron",
+    "country": "Prancis (France)"
+  },
+  {
+    "id": 3,
+    "name": "Don Norman",
+    "country": "Amerika Serikat (USA)"
+  },
+  {
+    "id": 4,
+    "name": "Ernst Neufert",
+    "country": "Jerman (Germany)"
+  },
+  {
+    "id": 5,
+    "name": "Francis D.K. Ching",
+    "country": "Amerika Serikat (USA)"
+  },
+  {
+    "id": 6,
+    "name": "Le Corbusier",
+    "country": "Swiss / Prancis (France)"
+  },
+  {
+    "id": 7,
+    "name": "Martin Fowler",
+    "country": "Inggris"
+  },
+  {
+    "id": 8,
+    "name": "Antonio",
+    "country": "Inggris"
+  }
+]
