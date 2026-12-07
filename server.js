@@ -617,10 +617,11 @@ async function cariBukuOpenLibrary(res, searchParams) {
   }
 
   try {
-    const hasil = await cariBuku(judul.trim());
+    const { sumber, hasil } = await cariBuku(judul.trim());
 
     kirimJson(res, 200, {
       message: 'Pencarian Open Library berhasil',
+      sumber, // 'openlibrary' (data terbaru) atau 'cache' (Open Library tidak dapat dihubungi)
       total: hasil.length,
       data: hasil
     });
