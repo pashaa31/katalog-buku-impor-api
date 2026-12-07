@@ -18,7 +18,7 @@ const { periksaRole } = require('./middleware/otorisasi');
 const { parse } = require('graphql'); // untuk mengenali apakah query GraphQL berisi mutation
 const { buatHash, verifikasiPassword } = require('./auth/password');
 const { buatToken, verifikasiToken } = require('./auth/token');
-const { TOKEN_SECRET, TOKEN_EXPIRES_IN } = require('./config');
+const { API_KEY, TOKEN_SECRET, TOKEN_EXPIRES_IN } = require('./config');
 
 // ===== PENGATURAN =====
 const PORT = process.env.PORT || 3000;     // port dari environment, kalau tidak ada pakai 3000
@@ -26,6 +26,19 @@ const DATA_FILE = path.join(__dirname, 'data', 'books.json'); // alamat lengkap 
 const AUTHORS_FILE = path.join(__dirname, 'data', 'authors.json');
 const USERS_FILE = path.join(__dirname, 'data', 'users.json');
 const SUNSET_V1 = 'Wed, 30 Jun 2027 23:59:59 GMT'; // tanggal /v1 resmi dimatikan (format tanggal HTTP)
+const PUBLIC_DIR = path.join(__dirname, 'public'); // folder tampilan web (HTML, CSS, JS, gambar)
+const JENIS_FILE = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon'
+};
 const BATAS_BODY = 1_000_000;              // batas body request: ±1 MB
 
 // =====================================================
@@ -681,13 +694,52 @@ async function tanganiGraphQL(req, res, pengguna) {
 // =====================================================
 // Routing
 // =====================================================
+// ===== TAMPILAN WEB =====
+// Melayani file di folder public/ (hanya method GET). Mengembalikan true jika file ditemukan dan dikirim.
+// Halaman web tidak berisi data sensitif; semua DATA tetap diambil lewat API yang dijaga API key dan token.
+async function sajikanFileStatis(pathname, res) {
+  let relatif;
+  try {
+    relatif = decodeURIComponent(pathname);
+  } catch (e) {
+    return false;
+  }
+  if (relatif === '/') relatif = '/index.html';
+
+  // Cegah path traversal ("../"): alamat akhir wajib tetap berada di dalam folder public
+  const alamat = path.normalize(path.join(PUBLIC_DIR, relatif));
+  if (alamat !== PUBLIC_DIR && !alamat.startsWith(PUBLIC_DIR + path.sep)) return false;
+
+  const jenis = JENIS_FILE[path.extname(alamat).toLowerCase()];
+  if (!jenis) return false; // hanya jenis file yang dikenal yang boleh disajikan
+
+  try {
+    const isi = await fs.readFile(alamat);
+    res.writeHead(200, { 'Content-Type': jenis, 'Cache-Control': 'no-cache' });
+    res.end(isi);
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
 async function tanganiRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const segmen = url.pathname.split('/').filter(Boolean);
   const method = req.method;
   const query = url.searchParams;
   console.log(`[${new Date().toISOString()}] ${method} ${url.pathname}`);
-  
+
+  // TAMPILAN WEB (di luar pemeriksaan API key, karena browser tidak bisa mengirim header saat memuat halaman)
+  if (method === 'GET' && !['v1', 'v2', 'auth', 'graphql'].includes(segmen[0])) {
+    // /config.js: memberi tahu halaman web API key aplikasi. Nilainya dibaca dari .env, bukan ditulis di repository.
+    if (url.pathname === '/config.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(`window.APP_CONFIG = ${JSON.stringify({ apiKey: API_KEY })};`);
+    }
+    if (await sajikanFileStatis(url.pathname, res)) return;
+  }
+
 // PEMERIKSAAN API KEY
 if (!periksaApiKey(req, res)) {
   return;
