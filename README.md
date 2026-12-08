@@ -37,31 +37,22 @@ Proyek ini dikembangkan untuk memenuhi tugas **Final Project (Project Based 2) �
 ## Struktur Direktori
 
 ```text
-├── auth/
-│   ├── password.js          # Fungsi hashing dan verifikasi kata sandi
-│   └── token.js             # Pembuatan dan verifikasi token bertanda tangan
+katalog-buku-impor-api/
 ├── data/
-│   ├── authors.json         # Penyimpanan data penulis
-│   ├── books.json           # Penyimpanan data katalog buku impor
-│   ├── kurs-cache.json      # Penyimpanan cadangan (cache) nilai tukar Frankfurter
-│   └── users.json           # Penyimpanan akun pengguna dan hash kata sandi
-├── graphql/
-│   └── schema.js            # Definisi skema dan resolver GraphQL (Query & Mutation)
-├── middleware/
-│   ├── apiKey.js            # Validasi header x-api-key
-│   ├── autentikasi.js       # Validasi header Authorization: Bearer <token>
-│   └── otorisasi.js         # Pemeriksaan hak akses berdasarkan role (user / admin)
-├── public/                  # Antarmuka web statis untuk pengujian dan demo klien
-├── services/
-│   ├── frankfurter.js       # Klien HTTP untuk Frankfurter API + penanganan KursError
-│   └── openlibrary.js       # Klien HTTP untuk Open Library Search API
-├── .env.example             # Contoh konfigurasi environment variable
-├── .gitignore               # Pengecualian berkas sensitif (.env, node_modules)
-├── client.js                # Aplikasi client console interaktif berbasis terminal
-├── openapi.yaml             # Dokumentasi spesifikasi OpenAPI v3.0.3
-├── package.json             # Metadata proyek dan daftar dependensi
-├── README.md                # Dokumentasi utama repository
-└── server.js                # Entry point server HTTP Node.js dan routing utama
+│   ├── authors.json                                    # Dataset awal data penulis
+│   ├── books.json                                      # Dataset awal katalog buku impor
+│   └── users.json                                      # Penyimpanan data akun pengguna & role
+├── postman/
+│   └── pengujian-api-katalog.postman_collection.json   # Koleksi 14 skenario uji otomatis Postman
+├── public/
+│   ├── config.js                                       # Konfigurasi koneksi klien web
+│   └── index.html                                      # Antarmuka web publik & dashboard admin
+├── .env                                                # Konfigurasi environment (PORT, API_KEY, JWT_SECRET)
+├── openapi.yaml                                        # Dokumen spesifikasi kontrak API (OpenAPI 3.0.3)
+├── package.json                                        # Daftar dependensi & skrip proyek Node.js
+├── README.md                                           # Dokumentasi panduan instalasi & penggunaan proyek
+├── seed-admin.js                                       # Skrip inisialisasi akun administrator lokal
+└── server.js                                           # Kode sumber utama server REST (/v1, /v2) & GraphQL
 ```
 
 ---
