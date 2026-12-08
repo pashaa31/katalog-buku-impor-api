@@ -11,7 +11,7 @@ Proyek ini dikembangkan untuk memenuhi tugas **Final Project (Project Based 2) â
 | Nama Lengkap | NIM / Stambuk | Peran & Kontribusi Utama |
 | :--- | :---: | :--- |
 | **Sabina Rahayu** | F5512520071 | Autentikasi, hash password, token, skema GraphQL, dan server HTTP dasar (#1, #2, #3). |
-| **Muh. Zulfikar Pulukadang** | F5512520052 | Integrasi Frankfurter API dan Open Library API dengan cache fallback (#5, #6).|
+| **Moh. Zulfikar Pulukadang** | F5512520052 | Integrasi Frankfurter API dan Open Library API dengan cache fallback (#5, #6).|
 | **Kadek Dwi Mahardika** | F5512520049 | Data awal penulis dan buku (#4). |
 | **Pasha Abdul Qadir** | F5512520069 | Kerangka awal, middleware keamanan 401/403, skrip seed-admin, serta versioning /v1 dan /v2 (#7). |
 
