@@ -10,10 +10,10 @@ Proyek ini dikembangkan untuk memenuhi tugas **Final Project (Project Based 2) â
 
 | Nama Lengkap | NIM / Stambuk | Peran & Kontribusi Utama |
 | :--- | :---: | :--- |
-| **Sabina Rahayu** | F5512520071 | Arsitektur inti server HTTP (`server.js`), validasi input, pengelolaan versi (`/v1` & `/v2`), dan kebijakan *deprecation* (`Sunset` header). |
-| **Muh. Zulfikar Pulukadang** | F5512520052 | Integrasi *public API* Frankfurter (`services/frankfurter.js`), penanganan `KursError` & *cache fallback*, konversi harga satuan, dan kalkulasi nilai total katalog. |
-| **Kadek Dwi Mahardika** | F5512520049 | Perancangan dan implementasi skema serta resolver GraphQL (`graphql/schema.js`), relasi entitas `authors.json`, dan spesifikasi dokumentasi `openapi.yaml`. |
-| **Pasha Abdul Qadir** | F5512520069 | Keamanan berlapis (`apiKey`, *password hashing*, token Bearer, otorisasi *role*), integrasi Open Library API (`services/openlibrary.js`), dan pengujian otomatis Postman. |
+| **Sabina Rahayu** | F5512520071 | Autentikasi, hash password, token, skema GraphQL, dan server HTTP dasar (#1, #2, #3). |
+| **Muh. Zulfikar Pulukadang** | F5512520052 | Integrasi Frankfurter API dan Open Library API dengan cache fallback (#5, #6).|
+| **Kadek Dwi Mahardika** | F5512520049 | Data awal penulis dan buku (#4). |
+| **Pasha Abdul Qadir** | F5512520069 | Kerangka awal, middleware keamanan 401/403, skrip seed-admin, serta versioning /v1 dan /v2 (#7). |
 
 ---
 
