@@ -147,3 +147,12 @@ Menggunakan format objek bersarang `harga: { nilai, mata_uang }`.
 
 * **OpenAPI Specification:** Dokumentasi lengkap seluruh skema permintaan, respons, dan keamanan tersedia pada berkas [`openapi.yaml`](./openapi.yaml) dan dapat divalidasi menggunakan [Swagger Editor](https://editor.swagger.io/).
 * **Pengujian Otomatis:** Pengujian mencakup skenario positif maupun negatif (validasi `401 Unauthorized` tanpa API key/token dan `403 Forbidden` saat role `user` melakukan operasi tulis) menggunakan **Postman Collection Runner**.
+* ## Pengujian Otomatis (Postman)
+
+Koleksi pengujian otomatis berisi 14 skenario (positif dan negatif) tersedia pada berkas:
+`postman/pengujian-api-katalog.postman_collection.json`
+
+### Cara Menjalankan Pengujian:
+1. Jalankan server lokal (`node server.js`).
+2. Buka aplikasi **Postman**, klik **Import**, dan pilih berkas `postman/pengujian-api-katalog.postman_collection.json`.
+3. Pilih koleksi **Pengujian Final Project API Katalog Buku Impor**, klik **Run**, lalu jalankan melalui **Collection Runner** (hasil: 14 Passed, 0 Failed).
